@@ -1,0 +1,34 @@
+name: Swift
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-26
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Lint repository inputs
+        run: |
+          plutil -lint Config/DevInfo.plist Config/com.cui.codexquota.launcher.plist
+          zsh -n scripts/*.sh
+          ./scripts/check-public-tree.sh
+
+      - name: Run core check
+        run: swift run CodexQuotaCoreCheck
+
+      - name: Build menu-bar app
+        run: swift build --product CodexQuotaApp
+
+      - name: Build launcher
+        run: swift build --product CodexQuotaLauncher

@@ -1,0 +1,80 @@
+{
+  "rateLimits": {
+    "limitId": "codex",
+    "limitName": null,
+    "primary": {
+      "usedPercent": 10,
+      "windowDurationMins": 10080,
+      "resetsAt": 1785323236
+    },
+    "secondary": null,
+    "credits": {
+      "hasCredits": false,
+      "unlimited": false,
+      "balance": "0"
+    },
+    "individualLimit": null,
+    "spendControlReached": false,
+    "planType": "prolite",
+    "rateLimitReachedType": null
+  },
+  "rateLimitsByLimitId": {
+    "codex": {
+      "limitId": "codex",
+      "limitName": null,
+      "primary": {
+        "usedPercent": 10,
+        "windowDurationMins": 10080,
+        "resetsAt": 1785323236
+      },
+      "secondary": null,
+      "credits": {
+        "hasCredits": false,
+        "unlimited": false,
+        "balance": "0"
+      },
+      "individualLimit": null,
+      "spendControlReached": false,
+      "planType": "prolite",
+      "rateLimitReachedType": null
+    },
+    "codex_spark": {
+      "limitId": "codex_spark",
+      "limitName": "GPT-5.3-Codex-Spark",
+      "primary": {
+        "usedPercent": 0,
+        "windowDurationMins": 10080,
+        "resetsAt": 1785329110
+      },
+      "secondary": null,
+      "credits": null,
+      "individualLimit": null,
+      "spendControlReached": null,
+      "planType": "prolite",
+      "rateLimitReachedType": null
+    }
+  },
+  "rateLimitResetCredits": {
+    "availableCount": 2,
+    "credits": [
+      {
+        "id": "redacted-1",
+        "resetType": "codexRateLimits",
+        "status": "available",
+        "grantedAt": 1782937484,
+        "expiresAt": 1785529484,
+        "title": null,
+        "description": null
+      },
+      {
+        "id": "redacted-2",
+        "resetType": "codexRateLimits",
+        "status": "available",
+        "grantedAt": 1783965878,
+        "expiresAt": 1786557878,
+        "title": null,
+        "description": null
+      }
+    ]
+  }
+}

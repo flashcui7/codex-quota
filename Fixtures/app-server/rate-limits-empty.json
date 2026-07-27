@@ -1,0 +1,18 @@
+{
+  "rateLimits": {
+    "limitId": "codex",
+    "limitName": null,
+    "primary": null,
+    "secondary": null,
+    "credits": null,
+    "individualLimit": null,
+    "spendControlReached": null,
+    "planType": "prolite",
+    "rateLimitReachedType": null
+  },
+  "rateLimitsByLimitId": {},
+  "rateLimitResetCredits": {
+    "availableCount": 0,
+    "credits": []
+  }
+}

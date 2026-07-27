@@ -1,0 +1,25 @@
+.DS_Store
+*.log
+*.tmp
+
+# Swift Package Manager and build outputs
+.build/
+.swiftpm/
+Build/
+DerivedData/
+*.dSYM/
+
+# Xcode user state
+*.xcuserstate
+xcuserdata/
+
+# Local app state and private working material
+quota-state-v1.json
+quota-snapshot-v1.json
+.private/
+*-private-archive-*/
+
+# Do not commit copied OpenAI/Codex artwork.
+App/Shared/Resources/CodexIcon.png
+App/Shared/Assets.xcassets/AppIcon.appiconset/CodexIcon.png
+App/Shared/Assets.xcassets/CodexIcon.imageset/CodexIcon.png

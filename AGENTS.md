@@ -1,0 +1,88 @@
+# Agent Guide for Codex Quota / Codex 额度 AI 协作指引
+
+This file is for coding agents working in this repository. Follow the English rules as authoritative; the Chinese text mirrors the same intent for local maintainers.
+
+本文件给代码 agent 使用。英文规则为协作基准，中文说明用于帮助本地维护者快速核对。
+
+## Product Boundary
+
+- Current public scope is the macOS menu-bar app and its lightweight launcher.
+- This is a source-replication project, not a prebuilt binary distribution. Do not add `.pkg`, `.dmg`, notarization, or release-binary work unless explicitly requested.
+- The diagnostic overview window may remain as an on-demand recovery surface, but it is not the primary product.
+- Do not restore the desktop Widget, stale Xcode project, or visual research archive unless the user explicitly asks.
+- Do not turn the project into a dashboard, charting tool, alert system, multi-account manager, or settings center.
+
+## Agent Routing
+
+- This repository targets local coding agents with file and shell access, such as Codex, Claude Code, and Cursor.
+- Web chat assistants cannot install or replicate the tool. If there is no local file and shell access, stop and tell the user to use a local coding agent.
+- Installation, replication, or source-build requests must follow `docs/ai-replication-runbook.md` first. Do not install from README alone.
+- Visual replication checks must use `DESIGN.md` plus `docs/replication-checklist.md`.
+- Public-tree cleanup must use `scripts/check-public-tree.sh`; never upload build caches, copied icons, screenshots, secrets, or private local paths.
+
+## Design Boundary
+
+- `DESIGN.md` is the visual source of truth.
+- The menu-bar status item is a 16 pt ring plus one percentage outside the ring.
+- `QuotaRingPresentation` must drive both the ring and the percentage text.
+- Do not add green progress bars, row-level gauges, pie charts, nested cards, custom glass, custom shadows, or a redesigned Codex icon.
+- `MenuBarExtra(.window)` owns the selected state, Liquid Glass surface, panel corner radius, shadow, and wallpaper transmission.
+- Any visual change to ring placement, panel hierarchy, row information, action count, or density must update `DESIGN.md` before SwiftUI changes.
+
+## Data and Privacy
+
+- The only quota source is Codex app-server's read-only `account/rateLimits/read`.
+- Do not read `auth.json`, store access tokens, parse session bodies, inspect cookies, use Keychain data, scrape billing pages, or call private web APIs.
+- The session activity monitor may observe path activity under `$CODEX_HOME/sessions` or `~/.codex/sessions`, but must not open or parse session files.
+- Local activity only decides when to refresh; it must never estimate quota or token usage.
+- Public source must not commit OpenAI, Apple, or third-party artwork without redistribution rights.
+
+## Lifecycle and Refresh
+
+- LaunchAgent label: `com.cui.codexquota.launcher`.
+- App bundle ID: `com.cui.codexquota`.
+- Codex bundle ID: `com.openai.codex`.
+- Installed app path: `/Applications/Codex 额度.app`.
+- Codex launch opens the quota app in the background; final Codex exit terminates it.
+- Manual quit suppresses the quota app for the current Codex session only.
+- Refresh immediately on app start, first wake, and manual refresh.
+- Debounce Codex session activity for 3 seconds before reading.
+- Keep the fallback refresh interval at 300 seconds.
+- Pause automatic refresh during display or Mac sleep; deduplicate wake notifications.
+- If the earliest visible reset boundary is earlier than the next fallback refresh, read once at reset + 30 seconds.
+
+## App-Server Protocol
+
+- Use the strict sequence `initialize -> initialized -> account/rateLimits/read`.
+- Default timeouts are 8 seconds for initialization and 3 seconds for the quota request.
+- JSONL line and unfinished-buffer limits are 1 MiB.
+- Every success, failure, timeout, parse error, or oversized response must clean up the child process.
+- Keep the app-server model short-lived: one read, one exit.
+
+## Build and Verification
+
+- Use Swift Package Manager as the public build path.
+- Do not initialize Git, commit, push, upload, or create a release from this local workspace unless the user explicitly asks.
+- Run:
+
+```bash
+swift run CodexQuotaCoreCheck
+swift build --product CodexQuotaApp
+swift build --product CodexQuotaLauncher
+```
+
+- `swift run CodexQuotaCoreCheck` must print `CODEX_QUOTA_CORE_CHECK_PASS`.
+- Only claim `swift test` passed if it prints a real execution summary. A compile-only result is not a test run.
+- Local replication entrypoint is `docs/ai-replication-runbook.md`; local installation script is `scripts/install-local-app.sh`.
+- The public repo does not include OpenAI icon PNG files. `scripts/build-dev-app.sh` copies the icon from the user's local ChatGPT/Codex Desktop app into the private built app bundle.
+
+## Documentation Order
+
+1. `README.md`: human-facing product entry, privacy boundary, and local-agent prompt.
+2. `README.en.md`: English mirror of the human-facing entry.
+3. `PRODUCT.md`: product scope and success criteria.
+4. `DESIGN.md`: visual and interaction contract.
+5. `docs/ai-replication-runbook.md`: local-agent source replication flow.
+6. `docs/replication-checklist.md`: visual and behavior replication checks.
+7. `docs/architecture.md`: lifecycle, refresh, and data flow.
+8. `docs/operator-runbook.md`: install checks and troubleshooting.
