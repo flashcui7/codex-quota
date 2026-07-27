@@ -10,7 +10,7 @@ The menu-bar quota meter for Codex.
 
 ![Codex Quota preview](docs/assets/preview.png)
 
-Public-safe mockup, not a real system screenshot. Glass, shadow, and menu-bar background are provided by macOS.
+Real app screenshot, cropped to reduce desktop context. The quota values reflect the local account at capture time and will vary by account.
 
 Codex Quota is a small, unofficial local tool. It puts the lowest remaining Codex quota in the macOS menu bar, then opens a compact panel with Codex, Spark, reset credits, and the latest refresh time.
 

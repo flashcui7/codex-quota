@@ -10,7 +10,7 @@ Codex 的菜单栏额度小电量表。
 
 ![Codex Quota preview](docs/assets/preview.png)
 
-公开安全示意图，不是真实系统截图；真实的玻璃、阴影和菜单栏背景由 macOS 决定。
+真实 App 截图，已裁切以减少桌面信息；图中的额度数字来自截图时的本机状态，实际会随账号变化。
 
 Codex Quota 是一个非官方的本地小工具。它把当前最紧张的 Codex 剩余额度放到 Mac 菜单栏里，点开后能看到 Codex、Spark、重置券和上次刷新时间。
 
