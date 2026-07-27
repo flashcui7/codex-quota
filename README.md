@@ -6,11 +6,26 @@
 
 [English](README.en.md)
 
-Codex Quota 是一个非官方的 Codex 菜单栏“小电量表”。它把当前最紧张的 Codex 剩余额度放到 Mac 菜单栏里，点开后能看到 Codex、Spark、重置券和上次刷新时间。
+Codex 的菜单栏额度小电量表。
 
-这个仓库不是下载 App 的地方。它放的是源码和复刻方法：懂代码的人可以自己构建；不懂代码的人可以交给 Codex、Claude Code、Cursor 这类能访问本机文件和终端的本地 agent 来安装。
+![Codex Quota preview](docs/assets/preview.png)
+
+公开安全示意图，不是真实系统截图；真实的玻璃、阴影和菜单栏背景由 macOS 决定。
+
+Codex Quota 是一个非官方的本地小工具。它把当前最紧张的 Codex 剩余额度放到 Mac 菜单栏里，点开后能看到 Codex、Spark、重置券和上次刷新时间。
+
+它只做一件很小的事：让你不用打开设置页，也能扫一眼知道 Codex 额度还剩多少。
+
+这是一个纯 AI / vibe coding 项目：需求梳理、代码、文档、设计说明和 README 均由 AI 根据作者指令生成。作者负责提出需求、选择方向、确认视觉效果，并在本机完成验收。
 
 本项目与 OpenAI 没有官方关系。商标和素材边界见 [NOTICE.md](NOTICE.md)。
+
+## 你会得到什么
+
+- 菜单栏：圆环在左，百分比在右，两个数字来自同一个额度值。
+- 面板：一个大百分比，下面是 Codex、Spark、重置券、刷新和更多。
+- 生命周期：Codex 启动时出现，Codex 退出后关闭。
+- 数据：只读本地额度接口，不读会话正文或账号凭据。
 
 ## 适合谁
 
@@ -19,6 +34,10 @@ Codex Quota 是一个非官方的 Codex 菜单栏“小电量表”。它把当�
 - 你不是在找下载即用的安装包。
 
 网页聊天 AI 不能直接安装这个工具。它看不到你的本机文件，也不能运行命令或把东西装进 Mac 菜单栏。请使用 Codex、Claude Code、Cursor 这类本地 coding agent。
+
+## 这不是下载即用 App
+
+这个仓库放的是源码和复刻方法，不提供预编译 App。懂代码的人可以自己构建；不懂代码的人可以交给 Codex、Claude Code、Cursor 这类能访问本机文件和终端的本地 agent 来安装。
 
 ## 使用前确认
 
@@ -37,14 +56,6 @@ Codex Quota 是一个非官方的 Codex 菜单栏“小电量表”。它把当�
 ```
 
 完整复刻方法给 agent 看：[AGENTS.md](AGENTS.md) 和 [docs/ai-replication-runbook.md](docs/ai-replication-runbook.md)。
-
-## 它做什么
-
-- 在菜单栏显示一个小圆环和百分比。
-- 点开后显示 Codex、Spark、重置券、刷新和退出。
-- Codex 启动时出现，Codex 退出后关闭。
-- 从 Codex 的只读本地额度接口刷新数据。
-- 刷新失败时保留上一次成功数据。
 
 ## 隐私边界
 

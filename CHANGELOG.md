@@ -8,5 +8,6 @@
 - Add source-level Swift GitHub Actions checks on `macos-26`.
 - Separate human-facing README content from local-agent replication instructions.
 - Add local-agent replication runbook, replication checklist, and source-install guard scripts.
+- Add a public-safe README preview and explicit pure AI / vibe coding disclosure.
 - Keep the public edition focused on the menu-bar app and launcher.
 - Remove generated build outputs, committed OpenAI artwork, Apple/system screenshots, historical visual research, stale Xcode project files, unused Widget source, and unused design-cache snapshots from the public tree.
