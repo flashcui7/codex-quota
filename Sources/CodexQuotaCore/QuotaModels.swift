@@ -93,6 +93,13 @@ public struct QuotaItem: Codable, Equatable, Identifiable, Sendable {
     private static func slotRank(_ slot: String) -> Int {
         slot == "primary" ? 0 : 1
     }
+
+    public func upcomingReset(at referenceDate: Date) -> Date? {
+        guard let resetsAt, resetsAt > referenceDate else {
+            return nil
+        }
+        return resetsAt
+    }
 }
 
 public struct ResetCreditSummary: Codable, Equatable, Sendable {

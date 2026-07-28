@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="${0:A:h:h}"
 PREVIEW_PATH="docs/assets/preview.png"
-PREVIEW_SHA256="fbfc821db5849e83eb1aecff6e3a4cd730d5cd8cdd4efa6fac28af7a0f4c1314"
+PREVIEW_SHA256="5c4b54a5026c7799744057c7272588cdbe69a827f700378eaf71ab4b9f06084c"
 issues=0
 
 report_issue() {

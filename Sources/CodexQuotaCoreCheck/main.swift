@@ -92,6 +92,44 @@ try require(
     menuSnapshot.menuMinimum?.id == "codex.secondary",
     "menu minimum always maps to a visible product row"
 )
+let resetReferenceDate = Date(timeIntervalSince1970: 1_000)
+let futureReset = resetReferenceDate.addingTimeInterval(60)
+try require(
+    QuotaItem(
+        id: "reset.future",
+        shortName: "Codex",
+        remainingPercent: 50,
+        windowDurationMinutes: 10_080,
+        resetsAt: futureReset,
+        limitID: "codex",
+        slot: "primary"
+    ).upcomingReset(at: resetReferenceDate) == futureReset,
+    "future reset remains displayable"
+)
+try require(
+    QuotaItem(
+        id: "reset.past",
+        shortName: "Codex",
+        remainingPercent: 50,
+        windowDurationMinutes: 10_080,
+        resetsAt: resetReferenceDate.addingTimeInterval(-1),
+        limitID: "codex",
+        slot: "primary"
+    ).upcomingReset(at: resetReferenceDate) == nil,
+    "past reset is hidden"
+)
+try require(
+    QuotaItem(
+        id: "reset.missing",
+        shortName: "Codex",
+        remainingPercent: 50,
+        windowDurationMinutes: 10_080,
+        resetsAt: nil,
+        limitID: "codex",
+        slot: "primary"
+    ).upcomingReset(at: resetReferenceDate) == nil,
+    "missing reset is hidden"
+)
 
 let clampedWindow = RateLimitWindow(
     usedPercent: 140,

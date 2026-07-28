@@ -118,6 +118,16 @@ struct QuotaProjectionTests {
         #expect(snapshot.menuMinimum?.id == "codex.secondary")
     }
 
+    @Test("Quota item exposes only future reset dates")
+    func quotaItemExposesOnlyFutureResetDates() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let futureReset = now.addingTimeInterval(60)
+
+        #expect(menuItem(resetsAt: futureReset).upcomingReset(at: now) == futureReset)
+        #expect(menuItem(resetsAt: now.addingTimeInterval(-1)).upcomingReset(at: now) == nil)
+        #expect(menuItem(resetsAt: nil).upcomingReset(at: now) == nil)
+    }
+
     private func menuItem(
         id: String,
         name: String,
@@ -133,6 +143,18 @@ struct QuotaProjectionTests {
             resetsAt: nil,
             limitID: limitID,
             slot: slot
+        )
+    }
+
+    private func menuItem(resetsAt: Date?) -> QuotaItem {
+        QuotaItem(
+            id: "codex.primary",
+            shortName: "Codex",
+            remainingPercent: 50,
+            windowDurationMinutes: 10_080,
+            resetsAt: resetsAt,
+            limitID: "codex",
+            slot: "primary"
         )
     }
 }

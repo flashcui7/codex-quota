@@ -55,9 +55,9 @@ struct MenuPanelView: View {
                             )
                         )
                         Spacer()
-                        if let reset = minimum.resetsAt {
+                        if let reset = minimum.upcomingReset(at: Date()) {
                             Text(
-                                "\(reset, format: .dateTime.weekday(.abbreviated).hour().minute()) 重置"
+                                "下次重置 \(reset, format: .dateTime.month().day().hour().minute())"
                             )
                                 .privacySensitive()
                         }
@@ -229,11 +229,11 @@ struct MenuPanelView: View {
         let percentage = (Double(item.remainingPercent) / 100).formatted(
             .percent.precision(.fractionLength(0))
         )
-        guard let reset = item.resetsAt else {
+        guard let reset = item.upcomingReset(at: Date()) else {
             return String(localized: "\(window)，剩余 \(percentage)")
         }
-        let resetText = reset.formatted(date: .abbreviated, time: .shortened)
-        return String(localized: "\(window)，剩余 \(percentage)，\(resetText)重置")
+        let resetText = reset.formatted(.dateTime.month().day().hour().minute())
+        return String(localized: "\(window)，剩余 \(percentage)，下次重置 \(resetText)")
     }
 
     private func activateOverviewWindow() {

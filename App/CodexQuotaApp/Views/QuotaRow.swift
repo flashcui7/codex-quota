@@ -13,10 +13,10 @@ struct QuotaRow: View {
                     Text(item.shortName)
                     HStack(spacing: 4) {
                         Text(QuotaWindowLabel.short(durationMinutes: item.windowDurationMinutes))
-                        if let reset = item.resetsAt {
+                        if let reset = item.upcomingReset(at: Date()) {
                             Text(verbatim: "·")
                             Text(
-                                "\(reset, format: .dateTime.weekday(.abbreviated).hour().minute()) 重置"
+                                "下次重置 \(reset, format: .dateTime.month().day().hour().minute())"
                             )
                                 .privacySensitive()
                         }
@@ -65,10 +65,10 @@ struct QuotaRow: View {
         let percentage = (Double(item.remainingPercent) / 100).formatted(
             .percent.precision(.fractionLength(0))
         )
-        guard let reset = item.resetsAt else {
+        guard let reset = item.upcomingReset(at: Date()) else {
             return String(localized: "\(window)，剩余 \(percentage)")
         }
-        let resetText = reset.formatted(date: .abbreviated, time: .shortened)
-        return String(localized: "\(window)，剩余 \(percentage)，\(resetText)重置")
+        let resetText = reset.formatted(.dateTime.month().day().hour().minute())
+        return String(localized: "\(window)，剩余 \(percentage)，下次重置 \(resetText)")
     }
 }
