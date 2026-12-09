@@ -90,3 +90,4 @@ swift build --product CodexQuotaLauncher
 6. `docs/replication-checklist.md`: visual and behavior replication checks.
 7. `docs/architecture.md`: lifecycle, refresh, and data flow.
 8. `docs/operator-runbook.md`: install checks and troubleshooting.
+9. `docs/agent-handoff.md`: cross-agent handoff notes, gotchas, and A2A collaboration patterns.

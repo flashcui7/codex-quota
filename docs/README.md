@@ -12,6 +12,7 @@
 | [replication-checklist.md](replication-checklist.md) | 给本地 agent 的视觉与行为复刻验收清单 |
 | [architecture.md](architecture.md) | 生命周期、额度读取、刷新和持久化数据流 |
 | [operator-runbook.md](operator-runbook.md) | 安装、验证、状态检查和故障定位 |
+| [agent-handoff.md](agent-handoff.md) | 跨 Agent（Codex / Antigravity 等）交接说明、踩坑记录与 A2A 协作方式 |
 | [ai-agent-guide.md](ai-agent-guide.md) | 兼容旧入口，指向源码复刻手册 |
 | [implementation/icon-provenance.md](implementation/icon-provenance.md) | Codex 应用图标和 GPT 菜单标志的本机来源与复制校验 |
 | [implementation/menu-bar-ring-evidence.md](implementation/menu-bar-ring-evidence.md) | 菜单栏自绘模板圆环的最小实现边界 |
