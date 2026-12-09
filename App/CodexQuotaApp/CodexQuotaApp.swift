@@ -4,9 +4,9 @@ enum OverviewRoute: String, Codable, Hashable {
     case overview
 }
 
-@main
 struct CodexQuotaApp: App {
-    @State private var model = AppModel()
+    @NSApplicationDelegateAdaptor(QuotaApplicationDelegate.self) private var appDelegate
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup(id: "quota-overview", for: OverviewRoute.self) { _ in
@@ -30,7 +30,7 @@ struct CodexQuotaApp: App {
             }
         }
 
-        MenuBarExtra {
+        MenuBarExtra(isInserted: Binding(get: { model.showsMenuBar }, set: { _ in })) {
             MenuPanelView(model: model)
                 .task { await model.run() }
         } label: {

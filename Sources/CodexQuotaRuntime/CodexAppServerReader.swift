@@ -7,16 +7,30 @@ public typealias QuotaReaderError = QuotaReadError
 
 public enum CodexExecutableLocator {
     public static func installedURL() -> URL? {
-        let fileManager = FileManager.default
         let applicationURL = NSWorkspace.shared.urlForApplication(
             withBundleIdentifier: "com.openai.codex"
         )
-        let candidates = [
-            applicationURL?.appending(path: "Contents/Resources/codex"),
-            URL(fileURLWithPath: "/Applications/ChatGPT.app/Contents/Resources/codex"),
-        ].compactMap { $0 }
+        return executableURL(in: [
+            applicationURL,
+            URL(fileURLWithPath: "/Applications/ChatGPT.app"),
+            URL(fileURLWithPath: "/Applications/Codex.app"),
+        ].compactMap { $0 })
+    }
 
-        return candidates.first { fileManager.isExecutableFile(atPath: $0.path) }
+    static func executableURL(in applicationURLs: [URL]) -> URL? {
+        let relativePaths = [
+            "Contents/Resources/codex-cli/bin/codex",
+            "Contents/Resources/codex",
+        ]
+        let fileManager = FileManager.default
+        return applicationURLs.lazy.flatMap { applicationURL in
+            relativePaths.map { applicationURL.appending(path: $0) }
+        }.first { candidate in
+            var isDirectory: ObjCBool = false
+            return fileManager.fileExists(atPath: candidate.path, isDirectory: &isDirectory)
+                && !isDirectory.boolValue
+                && fileManager.isExecutableFile(atPath: candidate.path)
+        }
     }
 }
 
@@ -25,6 +39,7 @@ public struct CodexAppServerReader: QuotaReading, Sendable {
     public let initializeTimeout: TimeInterval
     public let requestTimeout: TimeInterval
     public let maxLineBytes: Int
+    private let lifetime = AppServerLifetime()
 
     public init(
         executableURL: URL,
@@ -44,6 +59,11 @@ public struct CodexAppServerReader: QuotaReading, Sendable {
         }.value
     }
 
+    /// Permanently closes this reader when the owning app is terminating.
+    public func cancel() {
+        lifetime.cancel()
+    }
+
     private func readBlocking() throws -> GetAccountRateLimitsResponse {
         let process = Process()
         let standardInput = Pipe()
@@ -55,14 +75,16 @@ public struct CodexAppServerReader: QuotaReading, Sendable {
         process.standardError = FileHandle.nullDevice
 
         do {
-            try process.run()
+            try lifetime.launch(process)
+        } catch let error as QuotaReadError {
+            throw error
         } catch {
             throw QuotaReaderError.launchFailed
         }
 
         defer {
             try? standardInput.fileHandleForWriting.close()
-            ProcessShutdown.stop(process)
+            lifetime.finish(process)
             try? standardOutput.fileHandleForReading.close()
         }
 
@@ -212,5 +234,35 @@ public struct CodexAppServerReader: QuotaReading, Sendable {
             usleep(20_000)
         }
         throw QuotaReaderError.timedOut
+    }
+}
+
+/// The lock also covers launch, so an already queued detached read cannot start after cancellation.
+private final class AppServerLifetime: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+    private var processes: [ObjectIdentifier: Process] = [:]
+
+    func launch(_ process: Process) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !cancelled else { throw QuotaReadError.connectionClosed }
+        try process.run()
+        processes[ObjectIdentifier(process)] = process
+    }
+
+    func finish(_ process: Process) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard processes.removeValue(forKey: ObjectIdentifier(process)) != nil else { return }
+        ProcessShutdown.stop(process)
+    }
+
+    func cancel() {
+        lock.lock()
+        defer { lock.unlock() }
+        cancelled = true
+        for process in processes.values { ProcessShutdown.stop(process) }
+        processes.removeAll()
     }
 }

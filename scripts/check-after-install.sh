@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="${0:A:h}"
+source "$SCRIPT_DIR/image-resource-validation.sh"
 APP_PATH="/Applications/Codex 额度.app"
 AGENT_LABEL="com.cui.codexquota.launcher"
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
@@ -29,6 +31,12 @@ else
     fail "app is missing at $APP_PATH"
 fi
 
+if is_readable_positive_dimension_image "$APP_PATH/Contents/Resources/GPTTemplate.png"; then
+    ok "official GPT menu template is installed"
+else
+    fail "official GPT menu template is missing or unreadable"
+fi
+
 if [[ -f "$AGENT_PLIST" ]]; then
     ok "LaunchAgent plist is installed"
 else
@@ -47,11 +55,24 @@ else
     fail "CodexQuotaLauncher is not running"
 fi
 
-if pgrep -x Codex >/dev/null 2>&1; then
+codex_state="$(osascript -e 'application id "com.openai.codex" is running' 2>/dev/null || true)"
+if [[ "$codex_state" == "true" ]]; then
     codex_running=1
-    ok "Codex appears to be running"
-else
+    ok "Codex is running (com.openai.codex)"
+elif [[ "$codex_state" == "false" ]]; then
     info "Codex is not running; open Codex to make the menu-bar item appear"
+else
+    fail "Could not determine whether Codex is running"
+fi
+
+if (( codex_running == 1 )); then
+    # LaunchAgent may be ready before NSWorkspace finishes opening the menu app.
+    for _ in {1..50}; do
+        if pgrep -x CodexQuotaApp >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.1
+    done
 fi
 
 if pgrep -x CodexQuotaApp >/dev/null 2>&1; then

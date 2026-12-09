@@ -45,7 +45,7 @@ struct MenuBarQuotaLabel: View {
                 return String(localized: "暂时无法读取额度")
             }
         case .empty:
-            let emptyDescription = String(localized: "当前账户没有使用限额")
+            let emptyDescription = String(localized: "暂无 Codex 额度信息")
             if case .cachedFailure = presentation.freshness {
                 return String(localized: "\(emptyDescription)，\(freshnessDescription)")
             }

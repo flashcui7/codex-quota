@@ -103,6 +103,7 @@ final class CodexQuotaLauncher {
 
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
+        configuration.arguments = ["--follow-codex"]
         workspace.openApplication(
             at: Self.quotaApplicationURL,
             configuration: configuration

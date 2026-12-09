@@ -21,7 +21,7 @@ struct MenuPanelView: View {
                     if snapshot.menuItems.isEmpty {
                         Divider().padding(.top, 16)
                     }
-                    resetCreditRow(snapshot.resetCredits)
+                    ResetCreditSection(summary: snapshot.resetCredits)
                 }
             }
 
@@ -30,6 +30,15 @@ struct MenuPanelView: View {
         }
         .padding(20)
         .frame(width: 360)
+        .background { MenuPanelSurface() }
+        .alert("重置券到期提醒", isPresented: Binding(
+            get: { model.reminderAlert != nil },
+            set: { if !$0 { model.reminderAlert = nil } }
+        )) {
+            Button("好", role: .cancel) { model.reminderAlert = nil }
+        } message: {
+            Text(model.reminderAlert ?? "")
+        }
     }
 
     @ViewBuilder
@@ -49,11 +58,7 @@ struct MenuPanelView: View {
                         .privacySensitive()
                         .accessibilityHidden(true)
                     HStack {
-                        Text(
-                            QuotaWindowLabel.remaining(
-                                durationMinutes: minimum.windowDurationMinutes
-                            )
-                        )
+                        Text("\(minimum.shortName) · \(String(localized: QuotaWindowLabel.remaining(durationMinutes: minimum.windowDurationMinutes)))")
                         Spacer()
                         if let reset = minimum.upcomingReset(at: Date()) {
                             Text(
@@ -74,7 +79,7 @@ struct MenuPanelView: View {
             }
         case .empty:
             ContentUnavailableView(
-                "当前账户没有使用限额",
+                "暂无 Codex 额度信息",
                 systemImage: "gauge.with.dots.needle.0percent"
             )
             .frame(maxWidth: .infinity)
@@ -100,33 +105,10 @@ struct MenuPanelView: View {
 
     @ViewBuilder
     private func quotaList(_ items: [QuotaItem]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(["Codex", "Spark"], id: \.self) { name in
-                let item = items.first { $0.shortName == name }
-                MenuQuotaRow(name: name, item: item)
-                    .accessibilityHidden(item?.id == minimum?.id)
-                Divider()
-            }
-        }
-    }
-
-    private func resetCreditRow(_ summary: ResetCreditSummary) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "ticket.fill")
-                .font(.system(size: 16, weight: .medium))
-                .frame(width: 22, height: 22)
-                .accessibilityHidden(true)
-            Text("重置券")
-            Spacer()
-            Text("\(summary.availableCount)")
-                .monospacedDigit()
-                .privacySensitive()
-        }
-        .font(.system(size: 15, weight: .regular))
-        .frame(height: 54)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("可用重置券")
-        .accessibilityValue(resetCreditAccessibilityValue(summary))
+        let item = items.first
+        MenuQuotaRow(item: item)
+            .accessibilityHidden(item?.id == minimum?.id)
+        Divider()
     }
 
     private var footer: some View {
@@ -157,6 +139,17 @@ struct MenuPanelView: View {
                     activateOverviewWindow()
                 } label: {
                     Label("在窗口中打开", systemImage: "macwindow")
+                }
+
+                Divider()
+
+                Toggle("重置券到期提醒", isOn: Binding(
+                    get: { model.remindersEnabled },
+                    set: { enabled in Task { await model.setRemindersEnabled(enabled) } }
+                ))
+                .disabled(model.isChangingReminders)
+                if let message = model.reminderStatusMessage {
+                    Text(message).font(.caption)
                 }
 
                 Divider()
@@ -212,14 +205,6 @@ struct MenuPanelView: View {
         }
     }
 
-    private func resetCreditAccessibilityValue(_ summary: ResetCreditSummary) -> String {
-        guard let expiry = summary.earliestExpiry, summary.availableCount > 0 else {
-            return String(localized: "\(summary.availableCount) 张")
-        }
-        let expiryText = expiry.formatted(date: .abbreviated, time: .shortened)
-        return String(localized: "\(summary.availableCount) 张，最早于 \(expiryText)到期")
-    }
-
     private func summaryAccessibilityValue(_ item: QuotaItem) -> String {
         let window = String(
             localized: QuotaWindowLabel.short(
@@ -237,7 +222,9 @@ struct MenuPanelView: View {
     }
 
     private func activateOverviewWindow() {
+        model.prepareOverview(focusResetCredits: false)
         NSApp.activate(ignoringOtherApps: true)
         openWindow(id: "quota-overview", value: OverviewRoute.overview)
+        Task { await model.overviewDidOpen() }
     }
 }

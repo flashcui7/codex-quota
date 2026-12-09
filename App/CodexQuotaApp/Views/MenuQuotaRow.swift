@@ -2,14 +2,13 @@ import CodexQuotaCore
 import SwiftUI
 
 struct MenuQuotaRow: View {
-    let name: String
     let item: QuotaItem?
 
     var body: some View {
         HStack(spacing: 12) {
-            quotaIcon
+            GPTBrandIcon()
 
-            Text(name)
+            Text("Codex")
 
             Spacer(minLength: 12)
 
@@ -26,22 +25,11 @@ struct MenuQuotaRow: View {
             }
         }
         .font(.system(size: 15, weight: .regular))
+        .foregroundStyle(.primary)
         .frame(height: 54)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "\(name) 剩余额度"))
+        .accessibilityLabel("Codex 剩余额度")
         .accessibilityValue(accessibilityValue)
-    }
-
-    @ViewBuilder
-    private var quotaIcon: some View {
-        if name == "Codex" {
-            CodexBrandIcon(size: 22)
-        } else {
-            Image(systemName: "sparkles")
-                .font(.system(size: 16, weight: .medium))
-                .frame(width: 22, height: 22)
-                .accessibilityHidden(true)
-        }
     }
 
     private var accessibilityValue: String {

@@ -28,6 +28,42 @@ struct PresentationProjectionTests {
         #expect(state.showsResetCredits)
     }
 
+    @Test("Spark-only quota is empty presentation while retaining raw data")
+    func sparkOnlyIsEmptyPresentation() {
+        let snapshot = fixtureSnapshot(items: [fixtureItem(
+            id: "codex_spark.primary",
+            name: "Spark",
+            percent: 12,
+            limitID: "codex_spark"
+        )], creditCount: 0)
+
+        let state = PresentationProjection.make(snapshot: snapshot, failure: nil)
+
+        #expect(snapshot.items.map(\.shortName) == ["Spark"])
+        #expect(snapshot.menuItems.isEmpty)
+        #expect(state.availability == .empty)
+        #expect(state.minimumPercent == nil)
+        #expect(!state.showsResetCredits)
+    }
+
+    @Test("Spark-only quota with reset credits remains empty but exposes the credits")
+    func sparkOnlyWithCreditsIsEmptyPresentation() {
+        let snapshot = fixtureSnapshot(items: [fixtureItem(
+            id: "codex_spark.primary",
+            name: "Spark",
+            percent: 12,
+            limitID: "codex_spark"
+        )], creditCount: 2)
+
+        let state = PresentationProjection.make(snapshot: snapshot, failure: nil)
+
+        #expect(snapshot.items.map(\.shortName) == ["Spark"])
+        #expect(snapshot.menuItems.isEmpty)
+        #expect(state.availability == .empty)
+        #expect(state.minimumPercent == nil)
+        #expect(state.showsResetCredits)
+    }
+
     @Test("No snapshot with a failure exposes a recovery state")
     func unavailableWithoutCache() {
         let failure = RefreshFailure(category: .codexNotInstalled, recordedAt: .distantPast)
@@ -46,23 +82,28 @@ struct PresentationProjectionTests {
         #expect(String(localized: QuotaWindowLabel.remaining(durationMinutes: 10_080)) == "本周剩余")
     }
 
-    private func fixtureSnapshot(items: [QuotaItem]) -> QuotaSnapshot {
+    private func fixtureSnapshot(items: [QuotaItem], creditCount: Int = 2) -> QuotaSnapshot {
         QuotaSnapshot(
             schemaVersion: 1,
             capturedAt: Date(timeIntervalSince1970: 1_784_724_400),
             items: items,
-            resetCredits: ResetCreditSummary(availableCount: 2, earliestExpiry: nil)
+            resetCredits: ResetCreditSummary(availableCount: creditCount, earliestExpiry: nil)
         )
     }
 
-    private func fixtureItem(percent: Int) -> QuotaItem {
+    private func fixtureItem(
+        id: String = "codex.primary",
+        name: String = "Codex",
+        percent: Int,
+        limitID: String = "codex"
+    ) -> QuotaItem {
         QuotaItem(
-            id: "codex.primary",
-            shortName: "Codex",
+            id: id,
+            shortName: name,
             remainingPercent: percent,
             windowDurationMinutes: 10_080,
             resetsAt: nil,
-            limitID: "codex",
+            limitID: limitID,
             slot: "primary"
         )
     }

@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
+source "$ROOT/scripts/image-resource-validation.sh"
 INSTALL_PATH="/Applications/Codex 额度.app"
 CHATGPT_APP="/Applications/ChatGPT.app"
 CODEX_APP="/Applications/Codex.app"
@@ -10,8 +11,14 @@ ICON_CANDIDATES=(
     "$CHATGPT_APP/Contents/Resources/icon-codex-light.png"
     "$CODEX_APP/Contents/Resources/icon-codex-light.png"
 )
+TEMPLATE_CANDIDATES=(
+    "$CHATGPT_APP/Contents/Resources/chatgptTemplate@2x.png"
+    "$CODEX_APP/Contents/Resources/chatgptTemplate@2x.png"
+)
 CODEX_EXECUTABLE_CANDIDATES=(
+    "$CHATGPT_APP/Contents/Resources/codex-cli/bin/codex"
     "$CHATGPT_APP/Contents/Resources/codex"
+    "$CODEX_APP/Contents/Resources/codex-cli/bin/codex"
     "$CODEX_APP/Contents/Resources/codex"
 )
 LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
@@ -55,7 +62,7 @@ else
     fail "Apple Silicon arm64 is required; found $machine"
 fi
 
-for tool in swift codesign plutil launchctl ditto shasum install; do
+for tool in swift codesign plutil launchctl ditto shasum install sips osascript; do
     require_command "$tool"
 done
 
@@ -79,9 +86,15 @@ else
     fail "local official Codex icon is missing in /Applications/ChatGPT.app or /Applications/Codex.app"
 fi
 
+if first_valid_image_candidate "${TEMPLATE_CANDIDATES[@]}" >/dev/null; then
+    ok "local official GPT template is available"
+else
+    fail "official GPT template is missing, unreadable, or invalid; install or update ChatGPT/Codex Desktop"
+fi
+
 codex_executable_found=0
 for candidate in "${CODEX_EXECUTABLE_CANDIDATES[@]}"; do
-    if [[ -x "$candidate" ]]; then
+    if [[ -f "$candidate" && -x "$candidate" ]]; then
         codex_executable_found=1
         break
     fi

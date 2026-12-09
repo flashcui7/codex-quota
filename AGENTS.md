@@ -8,9 +8,9 @@ This file is for coding agents working in this repository. Follow the English ru
 
 - Current public scope is the macOS menu-bar app and its lightweight launcher.
 - This is a source-replication project, not a prebuilt binary distribution. Do not add `.pkg`, `.dmg`, notarization, or release-binary work unless explicitly requested.
-- The diagnostic overview window may remain as an on-demand recovery surface, but it is not the primary product.
+- The existing overview window remains an on-demand recovery and notification-details surface, not the primary product.
 - Do not restore the desktop Widget, stale Xcode project, or visual research archive unless the user explicitly asks.
-- Do not turn the project into a dashboard, charting tool, alert system, multi-account manager, or settings center.
+- Do not turn the project into a dashboard, charting tool, general alert system, multi-account manager, or settings center. The only notification feature is opt-in reset-credit expiry reminders at 72 and 24 hours.
 
 ## Agent Routing
 
@@ -26,7 +26,7 @@ This file is for coding agents working in this repository. Follow the English ru
 - The menu-bar status item is a 16 pt ring plus one percentage outside the ring.
 - `QuotaRingPresentation` must drive both the ring and the percentage text.
 - Do not add green progress bars, row-level gauges, pie charts, nested cards, custom glass, custom shadows, or a redesigned Codex icon.
-- `MenuBarExtra(.window)` owns the selected state, Liquid Glass surface, panel corner radius, shadow, and wallpaper transmission.
+- `MenuBarExtra(.window)` owns selected state and window geometry/shadow. Follow DESIGN.md's quiet content-plane background and custom single-outline coupon; do not substitute default glass or SF `ticket` solely because they are native.
 - Any visual change to ring placement, panel hierarchy, row information, action count, or density must update `DESIGN.md` before SwiftUI changes.
 
 ## Data and Privacy
@@ -45,6 +45,8 @@ This file is for coding agents working in this repository. Follow the English ru
 - Installed app path: `/Applications/Codex 额度.app`.
 - Codex launch opens the quota app in the background; final Codex exit terminates it.
 - Manual quit suppresses the quota app for the current Codex session only.
+- An explicit user/notification launch may inspect the existing window without Codex; load the cache and read once, without starting automatic refresh. Close and clean up when inspection ends. Keep notification delivery separate from the app's lifetime.
+- Notification clicks reuse the overview window and reveal current reset-credit details. Never redeem a credit, launch Codex, or request notification permission without the user enabling the reminder switch.
 - Refresh immediately on app start, first wake, and manual refresh.
 - Debounce Codex session activity for 3 seconds before reading.
 - Keep the fallback refresh interval at 300 seconds.
@@ -74,7 +76,7 @@ swift build --product CodexQuotaLauncher
 - `swift run CodexQuotaCoreCheck` must print `CODEX_QUOTA_CORE_CHECK_PASS`.
 - Only claim `swift test` passed if it prints a real execution summary. A compile-only result is not a test run.
 - Local replication entrypoint is `docs/ai-replication-runbook.md`; local installation script is `scripts/install-local-app.sh`.
-- The public repo does not include OpenAI icon PNG files. `scripts/build-dev-app.sh` copies the icon from the user's local ChatGPT/Codex Desktop app into the private built app bundle.
+- The public repo does not include OpenAI icon PNG files. `scripts/build-dev-app.sh` copies the Codex app icon and the menu-only GPT template from the user's local ChatGPT/Codex Desktop app into the private built app bundle. Preserve both source files; never redraw them.
 
 ## Documentation Order
 

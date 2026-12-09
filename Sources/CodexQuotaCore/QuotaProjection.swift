@@ -50,14 +50,15 @@ public enum QuotaProjection {
         guard let source else {
             return ResetCreditSummary(availableCount: 0, earliestExpiry: nil)
         }
-        let expiry = (source.credits ?? [])
+        let expiries = source.credits?
             .filter { $0.status == "available" }
-            .compactMap(\.expiresAt)
-            .min()
-            .map { Date(timeIntervalSince1970: TimeInterval($0)) }
+            .map { credit in
+                credit.expiresAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+            }
         return ResetCreditSummary(
             availableCount: max(source.availableCount, 0),
-            earliestExpiry: expiry
+            earliestExpiry: expiries?.compactMap { $0 }.min(),
+            availableCreditExpiries: expiries
         )
     }
 }

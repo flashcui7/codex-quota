@@ -195,6 +195,66 @@ struct ResetBoundaryRefreshSchedulerTests {
         #expect(await counter.value == 0)
         #expect(await scheduler.scheduledBoundary == nil)
     }
+
+    @Test("An earlier Spark reset cannot schedule ahead of the visible Codex reset")
+    func ignoresSparkResetBeforeVisibleCodex() async {
+        let counter = ResetCounter()
+        let scheduler = ResetBoundaryRefreshScheduler(
+            gracePeriod: 0,
+            minimumDelay: .milliseconds(5)
+        )
+        let now = Date()
+        let sparkReset = now.addingTimeInterval(10)
+        let codexReset = now.addingTimeInterval(20)
+
+        await scheduler.schedule(
+            snapshot: makeSnapshot(
+                capturedAt: now,
+                items: [
+                    makeItem(id: "codex_spark.primary", name: "Spark", resetsAt: sparkReset),
+                    makeItem(id: "codex.primary", name: "Codex", resetsAt: codexReset),
+                ]
+            ),
+            now: now,
+            nextFallbackAt: now.addingTimeInterval(15)
+        ) {
+            await counter.increment()
+        }
+
+        #expect(await scheduler.scheduledBoundary == nil)
+        #expect(await counter.value == 0)
+        await scheduler.cancel()
+    }
+
+    @Test("The visible Codex reset still schedules when Spark resets earlier")
+    func schedulesVisibleCodexReset() async {
+        let counter = ResetCounter()
+        let scheduler = ResetBoundaryRefreshScheduler(
+            gracePeriod: 0,
+            minimumDelay: .milliseconds(5)
+        )
+        let now = Date()
+        let sparkReset = now.addingTimeInterval(10)
+        let codexReset = now.addingTimeInterval(20)
+
+        await scheduler.schedule(
+            snapshot: makeSnapshot(
+                capturedAt: now,
+                items: [
+                    makeItem(id: "codex_spark.primary", name: "Spark", resetsAt: sparkReset),
+                    makeItem(id: "codex.primary", name: "Codex", resetsAt: codexReset),
+                ]
+            ),
+            now: now,
+            nextFallbackAt: now.addingTimeInterval(30)
+        ) {
+            await counter.increment()
+        }
+
+        #expect(await scheduler.scheduledBoundary == codexReset)
+        #expect(await counter.value == 0)
+        await scheduler.cancel()
+    }
 }
 
 private actor ResetCounter {
@@ -212,24 +272,34 @@ private actor ResetCounter {
 }
 
 private func makeSnapshot(capturedAt: Date, resetsAt: Date) -> QuotaSnapshot {
+    makeSnapshot(capturedAt: capturedAt, items: [makeItem(resetsAt: resetsAt)])
+}
+
+private func makeSnapshot(capturedAt: Date, items: [QuotaItem]) -> QuotaSnapshot {
     QuotaSnapshot(
         schemaVersion: 1,
         capturedAt: capturedAt,
-        items: [
-            QuotaItem(
-                id: "codex-primary",
-                shortName: "Codex",
-                remainingPercent: 50,
-                windowDurationMinutes: 300,
-                resetsAt: resetsAt,
-                limitID: "codex",
-                slot: "primary"
-            ),
-        ],
+        items: items,
         resetCredits: ResetCreditSummary(
             availableCount: 0,
             earliestExpiry: nil
         )
+    )
+}
+
+private func makeItem(
+    id: String = "codex.primary",
+    name: String = "Codex",
+    resetsAt: Date
+) -> QuotaItem {
+    QuotaItem(
+        id: id,
+        shortName: name,
+        remainingPercent: 50,
+        windowDurationMinutes: 300,
+        resetsAt: resetsAt,
+        limitID: name == "Codex" ? "codex" : "codex_spark",
+        slot: "primary"
     )
 }
 

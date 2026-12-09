@@ -42,7 +42,7 @@ let package = Package(
         ),
         .testTarget(
             name: "CodexQuotaCoreTests",
-            dependencies: ["CodexQuotaCore", "CodexQuotaRuntime"],
+            dependencies: ["CodexQuotaCore", "CodexQuotaRuntime", "CodexQuotaApp"],
             swiftSettings: [
                 .unsafeFlags([
                     "-F", "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",

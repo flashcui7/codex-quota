@@ -40,6 +40,66 @@ try require(
     snapshot.resetCredits.earliestExpiry == Date(timeIntervalSince1970: 1_785_529_484),
     "earliest reset-credit expiry"
 )
+let creditCheckDate = Date(timeIntervalSince1970: 1_800_000_000)
+let creditCheckExpiry = creditCheckDate.addingTimeInterval(60)
+let creditCheckSummary = ResetCreditSummary(
+    availableCount: 3,
+    earliestExpiry: creditCheckExpiry,
+    availableCreditExpiries: [creditCheckExpiry, creditCheckExpiry.addingTimeInterval(60), creditCheckExpiry]
+)
+try require(
+    ResetCreditDetails(summary: creditCheckSummary, at: creditCheckDate) == .ready(batches: [
+        ResetCreditBatch(count: 2, expiresAt: creditCheckExpiry),
+        ResetCreditBatch(count: 1, expiresAt: creditCheckExpiry.addingTimeInterval(60)),
+    ], unknownCount: 0),
+    "reset credits group exact expiries in chronological order"
+)
+try require(
+    ResetCreditDetails(summary: creditCheckSummary, at: creditCheckExpiry) == .needsRefresh,
+    "elapsed reset-credit expiry hides stale detail without decrementing the official total"
+)
+try require(
+    ResetCreditDetails(summary: ResetCreditSummary(
+        availableCount: 3, earliestExpiry: creditCheckExpiry,
+        availableCreditExpiries: [creditCheckExpiry, nil]
+    ), at: creditCheckDate) == .ready(
+        batches: [ResetCreditBatch(count: 1, expiresAt: creditCheckExpiry)], unknownCount: 2
+    ),
+    "missing expiry records stay unknown"
+)
+let legacyCreditSummary = try decoder.decode(
+    ResetCreditSummary.self, from: Data("{\"availableCount\":3}".utf8)
+)
+try require(
+    legacyCreditSummary.availableCreditExpiries == nil
+        && ResetCreditDetails(summary: legacyCreditSummary, at: creditCheckDate) == .unknown,
+    "legacy credit cache cannot fabricate expiry batches"
+)
+guard let creditCheckTimeZone = TimeZone(secondsFromGMT: 8 * 3_600) else {
+    throw CheckFailure.mismatch("fixed reset-credit check time zone")
+}
+var creditCheckCalendar = Calendar(identifier: .gregorian)
+creditCheckCalendar.timeZone = creditCheckTimeZone
+guard let creditCheckReference = creditCheckCalendar.date(from: DateComponents(
+    year: 2026, month: 12, day: 1
+)), let firstCreditCheckExpiry = creditCheckCalendar.date(from: DateComponents(
+    year: 2027, month: 1, day: 15, hour: 8, minute: 30, second: 1
+)) else {
+    throw CheckFailure.mismatch("fixed reset-credit check dates")
+}
+let secondCreditCheckExpiry = firstCreditCheckExpiry.addingTimeInterval(1)
+let firstCreditCheckParts = ResetCreditDateText.parts(
+    firstCreditCheckExpiry,
+    relativeTo: creditCheckReference,
+    differentiatingFrom: [firstCreditCheckExpiry, secondCreditCheckExpiry],
+    calendar: creditCheckCalendar,
+    locale: Locale(identifier: "zh_CN")
+)
+try require(
+    firstCreditCheckParts.date.contains("2027")
+        && firstCreditCheckParts.time.contains("8:30:01"),
+    "reset-credit date and time parts preserve cross-year and distinct seconds"
+)
 
 let menuSnapshot = QuotaSnapshot(
     schemaVersion: 1,
@@ -66,7 +126,7 @@ let menuSnapshot = QuotaSnapshot(
         QuotaItem(
             id: "codex_spark.primary",
             shortName: "Spark",
-            remainingPercent: 100,
+            remainingPercent: 5,
             windowDurationMinutes: 10_080,
             resetsAt: nil,
             limitID: "codex_spark",
@@ -85,8 +145,8 @@ let menuSnapshot = QuotaSnapshot(
     resetCredits: ResetCreditSummary(availableCount: 1, earliestExpiry: nil)
 )
 try require(
-    menuSnapshot.menuItems.map(\.id) == ["codex.secondary", "codex_spark.primary"],
-    "menu keeps one lowest slot per supported product"
+    menuSnapshot.menuItems.map(\.id) == ["codex.secondary"],
+    "menu keeps only the lowest Codex slot"
 )
 try require(
     menuSnapshot.menuMinimum?.id == "codex.secondary",

@@ -15,6 +15,7 @@ Build and install Codex Quota from source on the user's Mac without changing the
 - Do not read cookies, Keychain items, billing pages, or private web APIs.
 - Do not change UI code, replace icons, restore widgets, or redesign the menu bar.
 - Do not upload, push, publish, create releases, or initialize Git unless the user explicitly asks.
+- Do not enable expiry reminders, request notification permission, or send real test notifications as part of installation. A fresh install defaults off; an update must preserve the user's existing choice.
 - Do not report success unless the verification commands below actually pass.
 
 ## Flow
@@ -41,11 +42,12 @@ Build and install Codex Quota from source on the user's Mac without changing the
    ```
 
 6. If Codex is not running, tell the user to open Codex. Do not treat the missing menu-bar item as failure in that state.
-7. Compare the result against `docs/replication-checklist.md`.
+7. Compare the result against `docs/replication-checklist.md`. The install check verifies files and processes, not visual parity or notification delivery. Record native UI and notification checks separately; do not run permission or delivery checks without the user's participation.
 8. Report in plain language:
    - whether installation succeeded;
    - which checks passed;
    - whether Codex needs to be opened;
+   - which visual or notification checks remain unverified;
    - any blocker and the exact command output that proves it.
 
 ## Stop Conditions

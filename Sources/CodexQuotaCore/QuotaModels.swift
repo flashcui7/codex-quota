@@ -28,25 +28,19 @@ public struct QuotaSnapshot: Codable, Equatable, Sendable {
     }
 
     public var menuItems: [QuotaItem] {
-        ["Codex", "Spark"].compactMap { name in
-            items
-                .filter { $0.shortName == name }
-                .min {
-                    if $0.remainingPercent != $1.remainingPercent {
-                        return $0.remainingPercent < $1.remainingPercent
-                    }
-                    return QuotaItem.stableOrder($0, $1)
+        items
+            .filter { $0.shortName == "Codex" }
+            .min {
+                if $0.remainingPercent != $1.remainingPercent {
+                    return $0.remainingPercent < $1.remainingPercent
                 }
-        }
+                return QuotaItem.stableOrder($0, $1)
+            }
+            .map { [$0] } ?? []
     }
 
     public var menuMinimum: QuotaItem? {
-        menuItems.min {
-            if $0.remainingPercent != $1.remainingPercent {
-                return $0.remainingPercent < $1.remainingPercent
-            }
-            return QuotaItem.stableOrder($0, $1)
-        }
+        menuItems.first
     }
 }
 
@@ -105,9 +99,17 @@ public struct QuotaItem: Codable, Equatable, Identifiable, Sendable {
 public struct ResetCreditSummary: Codable, Equatable, Sendable {
     public let availableCount: Int
     public let earliestExpiry: Date?
+    /// One entry per available credit; a nil entry means its expiry was not provided.
+    /// A nil list also keeps older cached snapshots readable without inventing details.
+    public let availableCreditExpiries: [Date?]?
 
-    public init(availableCount: Int, earliestExpiry: Date?) {
+    public init(
+        availableCount: Int,
+        earliestExpiry: Date?,
+        availableCreditExpiries: [Date?]? = nil
+    ) {
         self.availableCount = availableCount
         self.earliestExpiry = earliestExpiry
+        self.availableCreditExpiries = availableCreditExpiries
     }
 }

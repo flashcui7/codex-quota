@@ -13,5 +13,6 @@
 | [architecture.md](architecture.md) | 生命周期、额度读取、刷新和持久化数据流 |
 | [operator-runbook.md](operator-runbook.md) | 安装、验证、状态检查和故障定位 |
 | [ai-agent-guide.md](ai-agent-guide.md) | 兼容旧入口，指向源码复刻手册 |
-| [implementation/icon-provenance.md](implementation/icon-provenance.md) | 官方 Codex 图标的本机来源与公开仓库边界 |
+| [implementation/icon-provenance.md](implementation/icon-provenance.md) | Codex 应用图标和 GPT 菜单标志的本机来源与复制校验 |
 | [implementation/menu-bar-ring-evidence.md](implementation/menu-bar-ring-evidence.md) | 菜单栏自绘模板圆环的最小实现边界 |
+| [implementation/reset-credit-reminders-evidence.md](implementation/reset-credit-reminders-evidence.md) | 提醒功能的已执行检查、待验收项与资源采样，不代替新安装验收 |

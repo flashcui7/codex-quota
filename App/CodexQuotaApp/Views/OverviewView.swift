@@ -3,14 +3,28 @@ import SwiftUI
 
 struct OverviewView: View {
     @Bindable var model: AppModel
+    @AccessibilityFocusState private var creditsFocused: Bool
+
+    private var availability: PresentationAvailability {
+        guard let snapshot = model.snapshot else { return model.presentation.availability }
+        return snapshot.items.isEmpty ? .empty : .content
+    }
 
     var body: some View {
         NavigationStack {
-            Form {
-                content
-                status
+            ScrollViewReader { proxy in
+                Form {
+                    content
+                    status
+                }
+                .formStyle(.grouped)
+                .onChange(of: model.creditFocusRequest, initial: true) { _, _ in
+                    focusCredits(using: proxy)
+                }
+                .onChange(of: model.snapshot) { _, _ in
+                    focusCredits(using: proxy)
+                }
             }
-            .formStyle(.grouped)
             .navigationTitle("Codex 额度")
             .toolbar {
                 ToolbarItem {
@@ -31,16 +45,24 @@ struct OverviewView: View {
                 }
             }
         }
+        .background { OverviewWindowObserver(model: model).frame(width: 0, height: 0) }
         .handlesExternalEvents(preferring: ["overview"], allowing: ["overview"])
         .onOpenURL { url in
             guard SharedQuotaConfiguration.isOverviewURL(url) else { return }
-            Task { await model.refresh(intent: .manual) }
+            Task { await model.overviewDidOpen() }
         }
+    }
+
+    private func focusCredits(using proxy: ScrollViewProxy) {
+        guard let request = model.creditFocusRequest, model.snapshot != nil else { return }
+        proxy.scrollTo("overview-reset-credit-section", anchor: .top)
+        creditsFocused = true
+        model.consumeCreditFocus(request)
     }
 
     @ViewBuilder
     private var content: some View {
-        switch model.presentation.availability {
+        switch availability {
         case .content:
             if let snapshot = model.snapshot {
                 Section("额度") {
@@ -88,21 +110,12 @@ struct OverviewView: View {
 
     @ViewBuilder
     private func resetCredits(_ summary: ResetCreditSummary) -> some View {
-        Section("重置券") {
-            LabeledContent("可用数量") {
-                Text("\(summary.availableCount) 张")
-                    .monospacedDigit()
-                    .privacySensitive()
-            }
-            if let expiry = summary.earliestExpiry, summary.availableCount > 0 {
-                LabeledContent("最近到期") {
-                    Text(expiry, format: .dateTime.month().day().hour().minute())
-                        .privacySensitive()
-                }
-            } else if summary.availableCount == 0 {
-                LabeledContent("状态", value: "暂无可用券")
-            }
+        Section {
+            ResetCreditSection(summary: summary, alwaysExpanded: true)
+                .accessibilityFocused($creditsFocused)
         }
+        .id("overview-reset-credit-section")
+        .accessibilityIdentifier("overview-reset-credit-section")
     }
 
     @ViewBuilder

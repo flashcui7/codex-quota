@@ -179,6 +179,38 @@ struct CodexAppServerReaderTests {
         #expect(reader.requestTimeout == 3)
         #expect(reader.maxLineBytes == 1_048_576)
     }
+
+    @Test("App termination cancels an in-flight read and reaps its child")
+    func cancellationStopsActiveServer() async throws {
+        let server = try FakeAppServer(scriptBody: """
+        IFS= read -r initialize || exit 80
+        IFS= read -r keepalive
+        """)
+        defer { server.remove() }
+        let reader = CodexAppServerReader(executableURL: server.executableURL)
+        let task = Task { try await reader.readRateLimits() }
+        for _ in 0..<100 where !FileManager.default.fileExists(atPath: server.pidURL.path) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(FileManager.default.fileExists(atPath: server.pidURL.path))
+        let started = Date()
+        reader.cancel()
+        await #expect(throws: QuotaReadError.connectionClosed) { _ = try await task.value }
+        #expect(Date().timeIntervalSince(started) < 2)
+        #expect(try server.waitUntilStopped())
+    }
+
+    @Test("Cancellation prevents a detached read from launching later")
+    func cancellationBeforeLaunch() async throws {
+        let server = try FakeAppServer(scriptBody: "exit 0")
+        defer { server.remove() }
+        let reader = CodexAppServerReader(executableURL: server.executableURL)
+        reader.cancel()
+        await #expect(throws: QuotaReadError.connectionClosed) {
+            _ = try await reader.readRateLimits()
+        }
+        #expect(!FileManager.default.fileExists(atPath: server.pidURL.path))
+    }
 }
 
 private struct FakeAppServer {

@@ -10,4 +10,4 @@
 - 无额度时显示空环与“—”；加载、失败、成功空状态和缓存过期依靠完整 `PresentationState` 提供不同的 VoiceOver 语义。
 - 该回退只解决菜单栏状态项的紧凑标签；不得复用于菜单面板、窗口或其他内容表面。
 
-当前本地版本通过 SwiftPM 构建并完成真实 App 签名与运行检查，不要求完整 Xcode。浅色、深色、杂色壁纸、Increase Contrast、Reduce Transparency 和 VoiceOver 仍需在真实运行版本中逐项复核；若以后恢复 WidgetKit 或二进制分发，再重新评估完整 Xcode、签名和公证要求。
+每次安装或更新后，须重新核验 SwiftPM 构建、真实 App 签名与运行状态，不能沿用历史通过记录；这条构建路线不要求完整 Xcode。浅色、深色、杂色壁纸、Increase Contrast、Reduce Transparency 和 VoiceOver 仍需在真实运行版本中逐项复核；若以后恢复 WidgetKit 或二进制分发，再重新评估完整 Xcode、签名和公证要求。

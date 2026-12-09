@@ -14,8 +14,32 @@ struct QuotaProjectionTests {
         #expect(snapshot.items.map(\.shortName) == ["Codex", "Spark"])
         #expect(snapshot.items.map(\.remainingPercent) == [90, 100])
         #expect(snapshot.minimum?.shortName == "Codex")
+        #expect(snapshot.menuItems.map(\.shortName) == ["Codex"])
+        #expect(snapshot.menuMinimum?.shortName == "Codex")
         #expect(snapshot.resetCredits.availableCount == 2)
         #expect(snapshot.resetCredits.earliestExpiry == Date(timeIntervalSince1970: 1_785_529_484))
+        #expect(snapshot.resetCredits.availableCreditExpiries == [
+            Date(timeIntervalSince1970: 1_785_529_484),
+            Date(timeIntervalSince1970: 1_786_557_878),
+        ])
+    }
+
+    @Test("Preserves only available credit records including unknown expiries")
+    func preservesAvailableCreditRecords() {
+        let rateLimit = RateLimitSnapshot(limitId: "codex", limitName: nil, primary: nil, secondary: nil)
+        let response = GetAccountRateLimitsResponse(
+            rateLimits: rateLimit,
+            rateLimitsByLimitId: nil,
+            rateLimitResetCredits: RateLimitResetCredits(availableCount: 3, credits: [
+                RateLimitResetCredit(status: "used", expiresAt: 100),
+                RateLimitResetCredit(status: "available", expiresAt: 2_000),
+                RateLimitResetCredit(status: "expired", expiresAt: 200),
+                RateLimitResetCredit(status: "available", expiresAt: nil),
+            ])
+        )
+        let summary = QuotaProjection.project(response, capturedAt: .distantPast).resetCredits
+        #expect(summary.availableCount == 3)
+        #expect(summary.availableCreditExpiries == [Date(timeIntervalSince1970: 2_000), nil])
     }
 
     @Test("Clamps percent and does not invent a missing window")
@@ -76,8 +100,8 @@ struct QuotaProjectionTests {
         #expect(snapshot.minimum?.shortName == "Codex")
     }
 
-    @Test("Menu keeps one lowest quota slot for Codex and Spark")
-    func menuKeepsOneLowestSlotPerProduct() {
+    @Test("A lower Spark quota cannot replace the visible Codex quota")
+    func sparkCannotWinMenuProjection() {
         let snapshot = QuotaSnapshot(
             schemaVersion: 1,
             capturedAt: .distantPast,
@@ -99,7 +123,7 @@ struct QuotaProjectionTests {
                 menuItem(
                     id: "codex_spark.primary",
                     name: "Spark",
-                    percent: 100,
+                    percent: 5,
                     limitID: "codex_spark",
                     slot: "primary"
                 ),
@@ -114,8 +138,37 @@ struct QuotaProjectionTests {
             resetCredits: ResetCreditSummary(availableCount: 1, earliestExpiry: nil)
         )
 
-        #expect(snapshot.menuItems.map(\.id) == ["codex.secondary", "codex_spark.primary"])
+        #expect(snapshot.items.map(\.id).contains("codex_spark.primary"))
+        #expect(snapshot.menuItems.map(\.id) == ["codex.secondary"])
         #expect(snapshot.menuMinimum?.id == "codex.secondary")
+    }
+
+    @Test("Codex primary wins a percentage tie with Codex secondary")
+    func codexTieUsesStableSlotOrder() {
+        let snapshot = QuotaSnapshot(
+            schemaVersion: 1,
+            capturedAt: .distantPast,
+            items: [
+                menuItem(
+                    id: "codex.secondary",
+                    name: "Codex",
+                    percent: 40,
+                    limitID: "codex",
+                    slot: "secondary"
+                ),
+                menuItem(
+                    id: "codex.primary",
+                    name: "Codex",
+                    percent: 40,
+                    limitID: "codex",
+                    slot: "primary"
+                ),
+            ],
+            resetCredits: ResetCreditSummary(availableCount: 0, earliestExpiry: nil)
+        )
+
+        #expect(snapshot.menuItems.map(\.id) == ["codex.primary"])
+        #expect(snapshot.menuMinimum?.id == "codex.primary")
     }
 
     @Test("Quota item exposes only future reset dates")
