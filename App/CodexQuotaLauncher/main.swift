@@ -4,7 +4,7 @@ import Foundation
 
 @MainActor
 final class CodexQuotaLauncher {
-    private static let codexBundleIdentifier = "com.openai.codex"
+    private static let watchedBundleIdentifiers = WatchedAppBundleIdentifiers.all
     private static let quotaBundleIdentifier = "com.cui.codexquota"
     private static let quotaApplicationURL = URL(
         fileURLWithPath: "/Applications/Codex 额度.app",
@@ -54,7 +54,7 @@ final class CodexQuotaLauncher {
 
         apply(
             .bootstrap(
-                codexRunning: isCodexRunning,
+                codexRunning: isAnyWatchedAppRunning,
                 suppressed: suppressionStore.isSuppressed
             )
         )
@@ -62,19 +62,23 @@ final class CodexQuotaLauncher {
     }
 
     private func applicationDidLaunch(bundleIdentifier: String?) {
-        guard bundleIdentifier == Self.codexBundleIdentifier else { return }
+        guard let bundleIdentifier,
+              Self.watchedBundleIdentifiers.contains(bundleIdentifier)
+        else { return }
         apply(.codexLaunched)
     }
 
     private func applicationDidTerminate(bundleIdentifier: String?) {
-        guard bundleIdentifier == Self.codexBundleIdentifier else { return }
-        apply(.codexTerminated(lastInstance: !isCodexRunning))
+        guard let bundleIdentifier,
+              Self.watchedBundleIdentifiers.contains(bundleIdentifier)
+        else { return }
+        apply(.codexTerminated(lastInstance: !isAnyWatchedAppRunning))
     }
 
-    private var isCodexRunning: Bool {
-        !NSRunningApplication.runningApplications(
-            withBundleIdentifier: Self.codexBundleIdentifier
-        ).isEmpty
+    private var isAnyWatchedAppRunning: Bool {
+        Self.watchedBundleIdentifiers.contains { bundleID in
+            !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        }
     }
 
     private func apply(_ event: CodexQuotaLifecycleEvent) {

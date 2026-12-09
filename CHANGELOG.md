@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Antigravity quota display via the official read-only CLI (`agy usage --json`) with independent caching (`antigravity-quota-state-v1.json`), FSEvents activity debouncing on `~/.gemini/antigravity/conversations` (path activity only), and primary Gemini pool + expandable secondary pools (e.g. Claude & GPT).
+- Support switchable single-slot (default) and dual-slot menu-bar modes in the same app, prefixing each status item with its normalized 14 pt official client app logo + 16 pt ring + percentage, and watching both `com.openai.codex` and `com.google.antigravity`.
 - Restore quota refresh after Codex Desktop moves its bundled CLI to `codex-cli/bin/codex`; keep support for the previous layout in runtime discovery and install checks.
 - Add opt-in, alert-only reset-credit expiry notifications at 72 and 24 hours, with persistent deduplication and owned-notification cleanup on disable or uninstall. Native permission and notification-click acceptance remains pending; see the [dated verification record](docs/implementation/reset-credit-reminders-evidence.md).
 - Open current, expanded credit details in the existing overview window from notifications; permit one-shot inspection without Codex and clean up queries on app termination.

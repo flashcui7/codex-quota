@@ -21,6 +21,7 @@ TEMPLATE_CANDIDATES=(
     "/Applications/Codex.app/Contents/Resources/chatgptTemplate@2x.png"
 )
 OFFICIAL_TEMPLATE=""
+ANTIGRAVITY_ICON="/Applications/Antigravity.app/Contents/Resources/icon.icns"
 
 cd "$ROOT"
 for candidate in "${ICON_CANDIDATES[@]}"; do
@@ -50,6 +51,9 @@ cp "$BIN_DIR/$APP_PRODUCT" "$MACOS/$APP_PRODUCT"
 cp "$BIN_DIR/$LAUNCHER_PRODUCT" "$RESOURCES/$LAUNCHER_PRODUCT"
 cp "$OFFICIAL_ICON" "$RESOURCES/CodexIcon.png"
 cp "$OFFICIAL_TEMPLATE" "$RESOURCES/GPTTemplate.png"
+if [[ -f "$ANTIGRAVITY_ICON" ]]; then
+    cp "$ANTIGRAVITY_ICON" "$RESOURCES/AntigravityIcon.icns"
+fi
 cp "$ROOT/Config/DevInfo.plist" "$CONTENTS/Info.plist"
 
 SIGN_IDENTITY="${CODEX_QUOTA_SIGN_IDENTITY:--}"
@@ -74,6 +78,15 @@ TEMPLATE_BUILT_HASH="$(shasum -a 256 "$RESOURCES/GPTTemplate.png" | awk '{print 
 if [[ "$TEMPLATE_SOURCE_HASH" != "$TEMPLATE_BUILT_HASH" ]]; then
     echo "Official GPT template hash mismatch" >&2
     exit 1
+fi
+
+if [[ -f "$ANTIGRAVITY_ICON" ]]; then
+    AGY_SOURCE_HASH="$(shasum -a 256 "$ANTIGRAVITY_ICON" | awk '{print $1}')"
+    AGY_BUILT_HASH="$(shasum -a 256 "$RESOURCES/AntigravityIcon.icns" | awk '{print $1}')"
+    if [[ "$AGY_SOURCE_HASH" != "$AGY_BUILT_HASH" ]]; then
+        echo "Official Antigravity icon hash mismatch" >&2
+        exit 1
+    fi
 fi
 
 echo "$BUNDLE"

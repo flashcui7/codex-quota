@@ -11,6 +11,7 @@ DOMAIN="gui/$(id -u)"
 
 issues=0
 codex_running=0
+antigravity_running=0
 
 ok() {
     print -r -- "OK: $1"
@@ -37,6 +38,14 @@ else
     fail "official GPT menu template is missing or unreadable"
 fi
 
+if [[ -f "/Applications/Antigravity.app/Contents/Resources/icon.icns" ]]; then
+    if [[ -f "$APP_PATH/Contents/Resources/AntigravityIcon.icns" ]]; then
+        ok "official Antigravity client icon is installed"
+    else
+        fail "official Antigravity client icon is missing in built app bundle"
+    fi
+fi
+
 if [[ -f "$AGENT_PLIST" ]]; then
     ok "LaunchAgent plist is installed"
 else
@@ -60,12 +69,22 @@ if [[ "$codex_state" == "true" ]]; then
     codex_running=1
     ok "Codex is running (com.openai.codex)"
 elif [[ "$codex_state" == "false" ]]; then
-    info "Codex is not running; open Codex to make the menu-bar item appear"
+    info "Codex is not running"
 else
     fail "Could not determine whether Codex is running"
 fi
 
-if (( codex_running == 1 )); then
+antigravity_state="$(osascript -e 'application id "com.google.antigravity" is running' 2>/dev/null || true)"
+if [[ "$antigravity_state" == "true" ]]; then
+    antigravity_running=1
+    ok "Antigravity is running (com.google.antigravity)"
+elif [[ "$antigravity_state" == "false" ]]; then
+    info "Antigravity is not running"
+else
+    info "Could not determine whether Antigravity is running"
+fi
+
+if (( codex_running == 1 || antigravity_running == 1 )); then
     # LaunchAgent may be ready before NSWorkspace finishes opening the menu app.
     for _ in {1..50}; do
         if pgrep -x CodexQuotaApp >/dev/null 2>&1; then
@@ -77,8 +96,8 @@ fi
 
 if pgrep -x CodexQuotaApp >/dev/null 2>&1; then
     ok "CodexQuotaApp is running"
-elif (( codex_running == 1 )); then
-    fail "CodexQuotaApp is not running even though Codex appears to be running"
+elif (( codex_running == 1 || antigravity_running == 1 )); then
+    fail "CodexQuotaApp is not running even though a watched app appears to be running"
 fi
 
 if (( issues > 0 )); then

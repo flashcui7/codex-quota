@@ -23,17 +23,18 @@ This file is for coding agents working in this repository. Follow the English ru
 ## Design Boundary
 
 - `DESIGN.md` is the visual source of truth.
-- The menu-bar status item is a 16 pt ring plus one percentage outside the ring.
+- Each menu-bar status item is a 14 pt official client app logo + 16 pt ring + one percentage outside the ring, supporting switchable single-slot (default) and dual-slot modes.
 - `QuotaRingPresentation` must drive both the ring and the percentage text.
-- Do not add green progress bars, row-level gauges, pie charts, nested cards, custom glass, custom shadows, or a redesigned Codex icon.
+- Client app logos (Codex, Antigravity, and future tools) render as original full-color icons without monochrome template masking; Codex's panel row keeps the official GPT template.
+- Do not add green progress bars, row-level gauges, pie charts, nested cards, custom glass, custom shadows, or redesigned client icons.
 - `MenuBarExtra(.window)` owns selected state and window geometry/shadow. Follow DESIGN.md's quiet content-plane background and custom single-outline coupon; do not substitute default glass or SF `ticket` solely because they are native.
 - Any visual change to ring placement, panel hierarchy, row information, action count, or density must update `DESIGN.md` before SwiftUI changes.
 
 ## Data and Privacy
 
-- The only quota source is Codex app-server's read-only `account/rateLimits/read`.
-- Do not read `auth.json`, store access tokens, parse session bodies, inspect cookies, use Keychain data, scrape billing pages, or call private web APIs.
-- The session activity monitor may observe path activity under `$CODEX_HOME/sessions` or `~/.codex/sessions`, but must not open or parse session files.
+- The only quota sources are Codex app-server's read-only `account/rateLimits/read` and Antigravity official CLI's read-only `agy usage --json`.
+- Do not read `auth.json`, store access tokens, parse session/conversation bodies, inspect cookies, use Keychain data, scrape billing pages, probe undocumented local services, or call private web APIs.
+- The session activity monitors may observe path activity under `$CODEX_HOME/sessions` / `~/.codex/sessions` and `~/.gemini/antigravity/conversations`, but must not open or parse session/conversation files.
 - Local activity only decides when to refresh; it must never estimate quota or token usage.
 - Public source must not commit OpenAI, Apple, or third-party artwork without redistribution rights.
 
@@ -42,9 +43,10 @@ This file is for coding agents working in this repository. Follow the English ru
 - LaunchAgent label: `com.cui.codexquota.launcher`.
 - App bundle ID: `com.cui.codexquota`.
 - Codex bundle ID: `com.openai.codex`.
+- Antigravity bundle ID: `com.google.antigravity`.
 - Installed app path: `/Applications/Codex 额度.app`.
-- Codex launch opens the quota app in the background; final Codex exit terminates it.
-- Manual quit suppresses the quota app for the current Codex session only.
+- Launching Codex or Antigravity opens the quota app in the background; final exit of all watched apps terminates it.
+- Manual quit suppresses the quota app for the current watched-app session only.
 - An explicit user/notification launch may inspect the existing window without Codex; load the cache and read once, without starting automatic refresh. Close and clean up when inspection ends. Keep notification delivery separate from the app's lifetime.
 - Notification clicks reuse the overview window and reveal current reset-credit details. Never redeem a credit, launch Codex, or request notification permission without the user enabling the reminder switch.
 - Refresh immediately on app start, first wake, and manual refresh.
@@ -76,7 +78,7 @@ swift build --product CodexQuotaLauncher
 - `swift run CodexQuotaCoreCheck` must print `CODEX_QUOTA_CORE_CHECK_PASS`.
 - Only claim `swift test` passed if it prints a real execution summary. A compile-only result is not a test run.
 - Local replication entrypoint is `docs/ai-replication-runbook.md`; local installation script is `scripts/install-local-app.sh`.
-- The public repo does not include OpenAI icon PNG files. `scripts/build-dev-app.sh` copies the Codex app icon and the menu-only GPT template from the user's local ChatGPT/Codex Desktop app into the private built app bundle. Preserve both source files; never redraw them.
+- The public repo does not include OpenAI or Google icon files. `scripts/build-dev-app.sh` copies the Codex app icon and menu-only GPT template from local ChatGPT/Codex Desktop, plus the Antigravity app icon (`icon.icns`) from local Antigravity Desktop into the private built app bundle. Preserve all source files; never redraw them.
 
 ## Documentation Order
 

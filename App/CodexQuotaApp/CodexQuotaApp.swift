@@ -1,3 +1,4 @@
+import CodexQuotaCore
 import SwiftUI
 
 enum OverviewRoute: String, Codable, Hashable {
@@ -16,27 +17,60 @@ struct CodexQuotaApp: App {
         } defaultValue: {
             .overview
         }
-        .defaultSize(width: 500, height: 540)
+        .defaultSize(width: 500, height: 560)
         .defaultLaunchBehavior(.suppressed)
         .handlesExternalEvents(matching: ["overview"])
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
                 Button("刷新额度") {
-                    Task { await model.refresh(intent: .manual) }
+                    Task { await model.refreshAll(intent: .manual) }
                 }
                 .keyboardShortcut("r", modifiers: .command)
-                .disabled(model.isRefreshing)
+                .disabled(model.isAnyRefreshing)
             }
         }
 
-        MenuBarExtra(isInserted: Binding(get: { model.showsMenuBar }, set: { _ in })) {
-            MenuPanelView(model: model)
+        MenuBarExtra(
+            isInserted: Binding(
+                get: { model.showsPrimaryMenuBarSlot },
+                set: { _ in }
+            )
+        ) {
+            MenuPanelView(
+                model: model,
+                initialProvider: model.menuBarDisplayMode == .dualSlot ? .codex : nil
+            )
+            .task { await model.run() }
+        } label: {
+            MenuBarQuotaLabel(
+                provider: model.menuBarDisplayMode == .dualSlot
+                    ? .codex
+                    : model.effectiveSingleSlotProvider,
+                codexSnapshot: model.snapshot,
+                codexPresentation: model.presentation,
+                antigravitySnapshot: model.antigravitySnapshot,
+                antigravityPresentation: model.antigravityPresentation
+            )
+            .task { await model.run() }
+        }
+        .menuBarExtraStyle(.window)
+
+        MenuBarExtra(
+            isInserted: Binding(
+                get: { model.showsAntigravityMenuBarSlot },
+                set: { _ in }
+            )
+        ) {
+            MenuPanelView(model: model, initialProvider: .antigravity)
                 .task { await model.run() }
         } label: {
             MenuBarQuotaLabel(
-                snapshot: model.snapshot,
-                presentation: model.presentation
+                provider: .antigravity,
+                codexSnapshot: model.snapshot,
+                codexPresentation: model.presentation,
+                antigravitySnapshot: model.antigravitySnapshot,
+                antigravityPresentation: model.antigravityPresentation
             )
             .task { await model.run() }
         }

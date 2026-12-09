@@ -21,16 +21,29 @@ public actor ResetBoundaryRefreshScheduler {
         nextFallbackAt: Date,
         operation: @escaping @Sendable () async -> Void
     ) {
-        guard let boundary = snapshot.menuItems
-            .compactMap(\.resetsAt)
-            .min()
-        else {
+        schedule(
+            boundaries: snapshot.menuItems.compactMap(\.resetsAt),
+            capturedAt: snapshot.capturedAt,
+            now: now,
+            nextFallbackAt: nextFallbackAt,
+            operation: operation
+        )
+    }
+
+    public func schedule(
+        boundaries: [Date],
+        capturedAt: Date,
+        now: Date = Date(),
+        nextFallbackAt: Date,
+        operation: @escaping @Sendable () async -> Void
+    ) {
+        guard let boundary = boundaries.min() else {
             cancel()
             return
         }
 
         let target = boundary.addingTimeInterval(gracePeriod)
-        guard snapshot.capturedAt < boundary,
+        guard capturedAt < boundary,
               !attemptedBoundaries.contains(boundary)
         else {
             cancel()

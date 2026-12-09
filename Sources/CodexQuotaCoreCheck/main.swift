@@ -716,6 +716,78 @@ try require(
 try? FileManager.default.removeItem(at: activityDirectory)
 try? FileManager.default.removeItem(at: lifecycleDirectory)
 
+// Antigravity quota core verification
+let antigravityFixtureURL = sourceDirectory
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appending(path: "Fixtures/antigravity/usage-sample.json")
+let antigravityResponse = try decoder.decode(
+    AntigravityUsageResponse.self,
+    from: Data(contentsOf: antigravityFixtureURL)
+)
+let antigravitySnapshot = AntigravityQuotaProjection.project(
+    antigravityResponse,
+    capturedAt: Date(timeIntervalSince1970: 1_796_800_000)
+)
+try require(antigravitySnapshot.primaryGroup?.displayName == "Gemini", "antigravity primary Gemini pool")
+try require(antigravitySnapshot.primaryMinimumBucket?.id == "gemini-5h", "antigravity tightest primary bucket")
+try require(antigravitySnapshot.primaryMinimumBucket?.remainingPercent == 67, "antigravity rounded primary percent")
+try require(antigravitySnapshot.secondaryGroups.map(\.displayName) == ["Claude & GPT"], "antigravity secondary pool")
+try require(
+    antigravitySnapshot.secondaryGroups.first?.orderedBuckets.allSatisfy { $0.resetsAt == nil } == true,
+    "antigravity epoch sentinel filtered"
+)
+try require(
+    QuotaProviderPresentationPolicy.initialSelectedProvider(
+        saved: .codex,
+        codexRunning: false,
+        antigravityRunning: true
+    ) == .antigravity,
+    "initial selection follows sole running Antigravity"
+)
+try require(
+    QuotaProviderPresentationPolicy.resolvedSingleSlotProvider(
+        selected: .codex,
+        codexRunning: false,
+        antigravityRunning: true
+    ) == .codex,
+    "single-slot menu bar stays synchronized with explicit panel selection"
+)
+try require(
+    QuotaProviderPresentationPolicy.providerAfterAppTermination(
+        current: .codex,
+        codexRunning: false,
+        antigravityRunning: true
+    ) == .antigravity,
+    "terminating selected Codex falls back to running Antigravity"
+)
+try require(
+    QuotaProviderPresentationPolicy.showsCodexSlot(
+        showsMenuBar: true,
+        displayMode: .dualSlot,
+        codexRunning: false,
+        antigravityRunning: true
+    ) == false
+        && QuotaProviderPresentationPolicy.showsAntigravitySlot(
+            showsMenuBar: true,
+            displayMode: .dualSlot,
+            antigravityRunning: true
+        ) == true,
+    "dual-slot shows only running providers"
+)
+
+let antigravityStoreDir = FileManager.default.temporaryDirectory
+    .appending(path: "antigravity-quota-check-\(UUID().uuidString)", directoryHint: .isDirectory)
+let antigravityStore = FileAntigravitySnapshotStore(directoryURL: antigravityStoreDir)
+let antigravityState = AntigravityStoreState(
+    snapshot: antigravitySnapshot,
+    failure: AntigravityRefreshFailure(category: .timedOut, recordedAt: .distantPast)
+)
+try await antigravityStore.saveState(antigravityState)
+let reloadedAntigravityState = try await antigravityStore.loadState()
+try require(reloadedAntigravityState == antigravityState, "antigravity state round trip")
+try? FileManager.default.removeItem(at: antigravityStoreDir)
+
 print("CODEX_QUOTA_CORE_CHECK_PASS")
 
 actor CheckMemoryStore: SnapshotPersisting {

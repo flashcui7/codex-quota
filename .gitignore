@@ -16,6 +16,7 @@ xcuserdata/
 # Local app state and private working material
 quota-state-v1.json
 quota-snapshot-v1.json
+antigravity-quota-state-v1.json
 .private/
 *-private-archive-*/
 

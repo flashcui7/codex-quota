@@ -106,6 +106,18 @@ else
     fail "local Codex executable is missing in /Applications/ChatGPT.app or /Applications/Codex.app"
 fi
 
+if [[ -f "/Applications/Antigravity.app/Contents/Resources/icon.icns" ]]; then
+    ok "local official Antigravity icon is available"
+else
+    info "Antigravity Desktop app icon not found; Antigravity logo will fall back at runtime"
+fi
+
+if [[ -x "$HOME/.local/bin/agy" ]] || command -v agy >/dev/null 2>&1; then
+    ok "local Antigravity CLI (agy) is available"
+else
+    info "Antigravity CLI (agy) is not installed; Antigravity tab will prompt to install agy"
+fi
+
 if [[ -w "/Applications" || -w "$INSTALL_PATH" ]]; then
     ok "/Applications is writable for this user"
 else

@@ -9,6 +9,7 @@ struct CodexBrandIcon: View {
             if let image = Self.officialImage {
                 Image(nsImage: image)
                     .resizable()
+                    .renderingMode(.original)
                     .interpolation(.high)
                     .scaledToFit()
             }
@@ -17,11 +18,19 @@ struct CodexBrandIcon: View {
         .accessibilityHidden(true)
     }
 
-    private static let officialImage: NSImage? = {
-        let bundled = Bundle.main.url(forResource: "CodexIcon", withExtension: "png")
-        let installed = URL(
-            fileURLWithPath: "/Applications/ChatGPT.app/Contents/Resources/icon-codex-light.png"
-        )
-        return NSImage(contentsOf: bundled ?? installed)
+    static let officialImage: NSImage? = {
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: "CodexIcon", withExtension: "png"),
+            URL(fileURLWithPath: "/Applications/ChatGPT.app/Contents/Resources/icon-codex-light.png"),
+            URL(fileURLWithPath: "/Applications/Codex.app/Contents/Resources/icon-codex-light.png"),
+        ]
+        for url in candidates.compactMap({ $0 }) {
+            if let raw = NSImage(contentsOf: url),
+               let normalized = ClientIconNormalizer.normalize(raw)
+            {
+                return normalized
+            }
+        }
+        return nil
     }()
 }
